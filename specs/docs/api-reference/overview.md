@@ -16,7 +16,7 @@ Compute and API Management share one HTTP API. Here's how to make a request, rea
 
 ## Make a request
 
-Send a `POST` with a JSON body to `https://api.unkey.com/v2/{service}.{procedure}`. There are no path or query parameters. The only `GET` routes are `/v2/liveness`, the health check, and `/openapi.yaml` and `/reference`, which serve the OpenAPI document and a browsable reference. See [RPC naming convention](https://www.unkey.com/docs/platform/api/rpc-convention.md) for how endpoints are named.
+Send a `POST` with a JSON body to `https://api.unkey.com/{version}/{service}.{procedure}`. Endpoints are under `/v2`, except `deployments.createDeployment`, which is under `/v3`. There are no path or query parameters. The only `GET` routes are `/v2/liveness`, the health check, and `/openapi.yaml`, `/openapi.json`, and `/reference`, which serve the OpenAPI document and a browsable reference. See [RPC naming convention](https://www.unkey.com/docs/platform/api/rpc-convention.md) for how endpoints are named.
 
 ```bash theme={"system"}
 curl -X POST https://api.unkey.com/v2/keys.verifyKey \
@@ -29,7 +29,7 @@ Put a root key in the `Authorization: Bearer` header. See [API authentication](h
 
 ## Read the response
 
-Every response is a JSON object with `meta`. A success adds `data`, and a failure adds `error` instead.
+Every response is a JSON object with `meta`. A success usually adds `data`, and a failure adds `error` instead. `identities.deleteIdentity` returns only `meta`.
 
 **meta** `object` *required*
 
@@ -62,7 +62,7 @@ Present only on list endpoints. See [Page through lists](#page-through-lists).
 
 ## Page through lists
 
-List endpoints use a cursor instead of page numbers. Each request takes an optional `limit` and `cursor`, and each response has a `pagination` object next to `data`. The example uses `apis.listKeys`, but every list endpoint works the same way.
+Most list endpoints use a cursor instead of page numbers. Each request takes an optional `limit` and `cursor`, and each response has a `pagination` object next to `data`. The example uses `apis.listKeys`. `environments.listEnvironments` and `gateway.listPolicies` aren't paginated and return everything in one response.
 
 **limit** `integer`
 
@@ -70,7 +70,7 @@ Maximum items to return. For `apis.listKeys` it's 1 to 100, default 100. Most li
 
 **cursor** `string`
 
-The `pagination.cursor` value from the previous response, sent back unchanged. Leave it out for the first page. Cursors can expire, so don't store them long term or build them yourself.
+The `pagination.cursor` value from the previous response, sent back unchanged. Leave it out for the first page. Don't parse cursors or build them yourself.
 
 **pagination.hasMore** `boolean` *required*
 
@@ -108,7 +108,7 @@ curl -X POST https://api.unkey.com/v2/apis.listKeys \
   -d '{"apiId": "api_1234abcd", "limit": 50, "cursor": "key_3333cccc"}'
 ```
 
-Keep the other request fields the same on every page. If you change a filter partway through, the cursor no longer works.
+Keep the other request fields the same on every page. If you change a filter partway through, the results skip items that match the new filter but come before the cursor.
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.

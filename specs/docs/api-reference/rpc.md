@@ -24,7 +24,7 @@ Authorization: Bearer <root key>
 
 The `service` is a camelCase noun for a group of resources, and the `procedure` is a camelCase verb phrase that usually ends in the resource name. IDs go in the body, not the path. For example, to fetch a key you send `{"keyId": "key_..."}` to `keys.getKey`. There are no query strings.
 
-There are three `GET` exceptions: `/v2/liveness`, a health check that needs no root key, and `/openapi.yaml` and `/reference`, which serve the OpenAPI document and a browsable reference.
+There are four `GET` exceptions: `/v2/liveness`, a health check that needs no root key, and `/openapi.yaml`, `/openapi.json`, and `/reference`, which serve the OpenAPI document and a browsable reference.
 
 ## Services
 
@@ -46,6 +46,7 @@ Almost every procedure is under `/v2`. A procedure gets a new version prefix whe
 | `domains` | Compute | Custom domains and their verification (Here: proving you control a custom domain. Not key verification and not the gateway's key-auth policy.). |
 | `gateway` | Compute | Gateway policies on an environment. |
 | `github` | Compute | Installing the Unkey GitHub App for the workspace. |
+| `rootKeys` | Platform | Root keys for your workspace. |
 
 ## Verbs
 
@@ -54,7 +55,7 @@ Procedures use a small set of verbs, so you can often guess a name:
 * `create`, `get`, `list`, `update`, and `delete` for the basics.
 * Action verbs where a resource does something, such as `verifyKey`, `rerollKey`, `migrateKeys`, `limit`, `multiLimit`, `setOverride`, `promoteDeployment`, `rollbackDeployment`, `setPolicies`, and `installApp`.
 
-`set` procedures (`setPermissions`, `setRoles`, `setPolicies`, `setEnvironmentVariables`) replace the whole list. `add` and `remove` procedures change one part of it.
+`set` procedures (`setPermissions`, `setRoles`, `setRolePermissions`, `setPolicies`) replace the whole list. `setEnvironmentVariables` is the exception: it changes only the variables you send, unless you set `prune: true`. `add` and `remove` procedures change part of the list.
 
 ## Deprecated procedures
 

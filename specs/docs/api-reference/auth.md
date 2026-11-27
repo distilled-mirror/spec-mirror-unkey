@@ -12,7 +12,7 @@
 
 > Send your root key as a bearer token and read the errors a bad key returns.
 
-Every call to `https://api.unkey.com` needs a root key as a bearer token. The only exception is the customer portal's end-user endpoints, which take a portal session instead.
+Every call to `https://api.unkey.com` needs a root key as a bearer token, except the health check and OpenAPI routes listed on [HTTP API basics](https://www.unkey.com/docs/platform/api/overview.md#make-a-request). The customer portal's end-user endpoints take a portal session instead.
 
 ## Send a root key
 
@@ -31,7 +31,8 @@ A root key belongs to one workspace, and every request stays inside it. You don'
 
 | Status | Code | What it means |
 | - | - | - |
-| 400 | `err:unkey:authentication:missing` | There's no `Authorization` header. |
+| 400 | `err:unkey:application:invalid_input` | There's no `Authorization` header. The `errors` array says the header wasn't found. |
+| 400 | `err:unkey:authentication:missing` | The endpoint didn't find a credential it accepts, so it couldn't tell who you are. |
 | 400 | `err:unkey:authentication:malformed` | The header is missing the `Bearer ` prefix, or has nothing after it. |
 | 401 | `err:unkey:authentication:key_not_found` | The key doesn't exist or was deleted. |
 | 403 | `err:unkey:authorization:key_disabled` | The key is disabled. |
@@ -47,7 +48,7 @@ Treat a root key like a database password:
 
 * Create one per service with only the permissions that service needs. A leaked key then does less damage and is easy to replace.
 * Never put a root key in client-side code, a mobile app, or a public repository.
-* If one leaks, rotate or delete it under **Root Keys** in the dashboard sidebar. See [Root keys](https://www.unkey.com/docs/platform/root-keys/overview.md).
+* If one leaks, rotate or delete it under **Root Keys** in the dashboard sidebar. Revocation can take up to 30 seconds to take effect. See [Root keys](https://www.unkey.com/docs/platform/root-keys/overview.md).
 
 Root keys are for managing Unkey. They aren't the API keys you issue to your own users, which you check with `keys.verifyKey`. See [Verifying keys](https://www.unkey.com/docs/api-management/keys/verifying-keys.md).
 
