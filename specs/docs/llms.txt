@@ -8,7 +8,7 @@
 > Error codes have the form err:{system}:{category}:{specific} and each has a page at /errors/{system}/{category}/{specific}.
 > The word environment means production or preview in Compute. Rate limiting has four meanings on this site; the glossary lists them.
 
-- [Platform (261 pages)](https://www.unkey.com/docs/_llms/platform.txt): Workspace, billing, root keys, CLI, and error codes shared by both products
+- [Platform (280 pages)](https://www.unkey.com/docs/_llms/platform.txt): Workspace, billing, root keys, CLI, and error codes shared by both products
 - [Compute (116 pages)](https://www.unkey.com/docs/_llms/compute.txt): Build, deploy, and run your app behind a gateway
 - [API Management (182 pages)](https://www.unkey.com/docs/_llms/api-management.txt): API keys, rate limiting, identities, permissions, and analytics
 
@@ -20,8 +20,8 @@
 
 ## Indexes
 
-- [Platform (261 pages)](https://www.unkey.com/docs/_llms/platform.txt): Workspace, billing, root keys, CLI, and error codes shared by both products
-- [Platform / Guides (154 pages)](https://www.unkey.com/docs/_llms/platform/guides.txt): Get started, Workspace, Audit logs, Billing, Root keys, API, CLI, AI coding, Security, Errors.
+- [Platform (280 pages)](https://www.unkey.com/docs/_llms/platform.txt): Workspace, billing, root keys, CLI, and error codes shared by both products
+- [Platform / Guides (173 pages)](https://www.unkey.com/docs/_llms/platform/guides.txt): Get started, Workspace, Audit logs, Billing, Root keys, API, CLI, AI coding, Security, Errors.
 - [Platform / API reference (107 pages)](https://www.unkey.com/docs/_llms/platform/api-reference.txt): Platform, Compute, API Management.
 - [Compute (116 pages)](https://www.unkey.com/docs/_llms/compute.txt): Build, deploy, and run your app behind a gateway
 - [API Management (182 pages)](https://www.unkey.com/docs/_llms/api-management.txt): API keys, rate limiting, identities, permissions, and analytics
