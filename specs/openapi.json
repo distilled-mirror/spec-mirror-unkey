@@ -955,6 +955,159 @@
           }
         }
       },
+      "V2DatabasesListBranchesRequestBody": {
+        "type": "object",
+        "required": [
+          "project",
+          "database"
+        ],
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ResourceIdentifier"
+          },
+          "database": {
+            "$ref": "#/components/schemas/ResourceIdentifier"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of branches to return per request.",
+            "default": 100,
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,8}$",
+            "description": "Pagination cursor from a previous response to fetch the next page.\nUse when `hasMore: true` in the previous response, and send the same\n`limit` again. If a branch is created or deleted between two requests,\nthe next page can skip a branch or repeat one.\n",
+            "example": "2"
+          }
+        },
+        "additionalProperties": false
+      },
+      "V2DatabasesListBranchesResponseBody": {
+        "type": "object",
+        "required": [
+          "meta",
+          "data",
+          "pagination"
+        ],
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "data": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "One page of the branches of the database, in the order PlanetScale lists them.",
+            "items": {
+              "$ref": "#/components/schemas/DatabaseBranch"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "additionalProperties": false
+      },
+      "V2DatabasesListOrganizationDatabasesRequestBody": {
+        "type": "object",
+        "required": [
+          "organization"
+        ],
+        "properties": {
+          "organization": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "description": "The name of the PlanetScale organization, from `databases.listOrganizations`.",
+            "example": "acme"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of databases to return per request.",
+            "default": 100,
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,8}$",
+            "description": "Pagination cursor from a previous response to fetch the next page.\nUse when `hasMore: true` in the previous response, and send the same\n`limit` again. If a database is created or deleted between two requests,\nthe next page can skip a database or repeat one.\n",
+            "example": "2"
+          }
+        },
+        "additionalProperties": false
+      },
+      "V2DatabasesListOrganizationDatabasesResponseBody": {
+        "type": "object",
+        "required": [
+          "meta",
+          "data",
+          "pagination"
+        ],
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "data": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "One page of the databases of the organization, in the order PlanetScale lists them.",
+            "items": {
+              "$ref": "#/components/schemas/V2DatabasesListOrganizationDatabasesResponseData"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "additionalProperties": false
+      },
+      "V2DatabasesListOrganizationsRequestBody": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "description": "Maximum number of organizations to return per request.",
+            "default": 100,
+            "minimum": 1,
+            "maximum": 100
+          },
+          "cursor": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,8}$",
+            "description": "Pagination cursor from a previous response to fetch the next page.\nUse when `hasMore: true` in the previous response, and send the same\n`limit` again.\n",
+            "example": "2"
+          }
+        },
+        "additionalProperties": false
+      },
+      "V2DatabasesListOrganizationsResponseBody": {
+        "type": "object",
+        "required": [
+          "meta",
+          "data",
+          "pagination"
+        ],
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "data": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "One page of the organizations, in the order PlanetScale lists them.",
+            "items": {
+              "$ref": "#/components/schemas/V2DatabasesListOrganizationsResponseData"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "additionalProperties": false
+      },
       "V2DeployCreateDeploymentRequestBody": {
         "type": "object",
         "required": [
@@ -6766,6 +6919,210 @@
             "description": "Seconds to wait between polls."
           }
         }
+      },
+      "DatabaseBranch": {
+        "type": "object",
+        "description": "A branch of a PlanetScale database, as PlanetScale reports it at the time of the request.",
+        "required": [
+          "id",
+          "name",
+          "production",
+          "ready",
+          "cluster"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id of the branch in PlanetScale.",
+            "example": "b4n8w2yc6rtv"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the branch in PlanetScale.",
+            "example": "main"
+          },
+          "production": {
+            "type": "boolean",
+            "description": "Whether this is a production branch.",
+            "example": true
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "Whether the branch can take connections. `false` means PlanetScale is still creating it. List the branches again to see when it is ready.",
+            "example": true
+          },
+          "cluster": {
+            "$ref": "#/components/schemas/DatabaseBranchCluster"
+          },
+          "safeMigrations": {
+            "type": "boolean",
+            "description": "Whether safe migrations are on for the branch. Omitted when PlanetScale does not report it for this branch.",
+            "example": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DatabaseBranchCluster": {
+        "type": "object",
+        "description": "The cluster the branch runs on.",
+        "required": [
+          "size",
+          "replicas"
+        ],
+        "properties": {
+          "size": {
+            "$ref": "#/components/schemas/PlanetscaleClusterSize"
+          },
+          "replicas": {
+            "$ref": "#/components/schemas/DatabaseBranchReplicas"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlanetscaleClusterSize": {
+        "type": "string",
+        "minLength": 4,
+        "maxLength": 64,
+        "pattern": "^PS_[A-Z0-9_]+$",
+        "description": "A cluster size, as PlanetScale names it.",
+        "example": "PS_10"
+      },
+      "DatabaseBranchReplicas": {
+        "type": "object",
+        "description": "The replicas of the branch.",
+        "required": [
+          "enabled",
+          "readOnly"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether the branch has high availability replicas.",
+            "example": true
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "Whether the branch has extra replicas that serve only reads.",
+            "example": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "V2DatabasesListOrganizationDatabasesResponseData": {
+        "type": "object",
+        "description": "A database in a PlanetScale organization.",
+        "required": [
+          "id",
+          "name",
+          "engine",
+          "status",
+          "region",
+          "defaultBranch",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "PlanetScale's id for the database.",
+            "example": "x7k2p9qhd1mz"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the database. Pass it as `planetscale.database` to `databases.connectDatabase`.",
+            "example": "payments"
+          },
+          "engine": {
+            "$ref": "#/components/schemas/DatabaseEngine"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DatabaseStatus"
+          },
+          "region": {
+            "$ref": "#/components/schemas/DatabaseRegion"
+          },
+          "defaultBranch": {
+            "type": "string",
+            "description": "The name of the branch that new branches start from.",
+            "example": "main"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "When the database was created in PlanetScale, as a Unix timestamp in milliseconds.",
+            "example": 1762102800000
+          }
+        },
+        "additionalProperties": false
+      },
+      "DatabaseEngine": {
+        "type": "string",
+        "enum": [
+          "mysql",
+          "postgresql",
+          "neki"
+        ],
+        "x-enum-varnames": [
+          "DatabaseEngineMysql",
+          "DatabaseEnginePostgresql",
+          "DatabaseEngineNeki"
+        ],
+        "description": "The database engine. `mysql` means Vitess.",
+        "example": "postgresql"
+      },
+      "DatabaseStatus": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "sleeping",
+          "initializing",
+          "unknown",
+          "deleted",
+          "unreachable"
+        ],
+        "description": "The state of the database in PlanetScale at the time of the request.\n- `ready`: the database can take connections.\n- `sleeping`: wake the database in PlanetScale.\n- `initializing`: the database becomes `ready` on its own.\n- `unknown`: PlanetScale reported a state Unkey doesn't recognize.\n- `deleted`: the database no longer exists in PlanetScale.\n- `unreachable`: PlanetScale couldn't answer for the database. `error` says why.\n",
+        "example": "ready"
+      },
+      "DatabaseRegion": {
+        "type": "object",
+        "description": "The PlanetScale region the database runs in.",
+        "required": [
+          "slug",
+          "displayName"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "PlanetScale's identifier for the region.",
+            "example": "us-east"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name of the region as PlanetScale shows it.",
+            "example": "AWS us-east-1"
+          }
+        },
+        "additionalProperties": false
+      },
+      "V2DatabasesListOrganizationsResponseData": {
+        "type": "object",
+        "description": "An organization in PlanetScale.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "PlanetScale's id for the organization.",
+            "example": "k8m3x1zp7qwe"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the organization. Pass it as `organization` when you connect or create a database. It's the first part of a database's URL in PlanetScale, `app.planetscale.com/<organization>/<database>`.",
+            "example": "acme"
+          }
+        },
+        "additionalProperties": false
       },
       "V2DeployGitCommit": {
         "type": "object",
@@ -14047,6 +14404,762 @@
         }
       }
     },
+    "/v2/databases.listBranches": {
+      "post": {
+        "description": "List the branches of a PlanetScale database that is connected to a project.\n\nName the database by its Unkey id or by its name in PlanetScale. If two databases of the project have the name, you get a `400` and must use the id.\n\nAn environment connects to a branch, not to a database. Use this to get the id of the branch before you connect an environment.\n\nThe branches come from PlanetScale at the time of the request. Nothing is cached. Results are paginated; when `hasMore` is true, pass the returned `cursor` to fetch the next page.\n\n**Important**: the workspace must have a PlanetScale account connected. Without one you get a `404`. If PlanetScale refuses the connection, you get a `412` and must connect PlanetScale again.\n\nThe workspace must have the `databases`, `connections` and `app_v2` flags. Without it you get a `403`.\n\n**Required Permissions**\n\nYour root key must have one of the following permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*#read` (to read the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*#read` (to read the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>#read` (to read one database)\n\nReplace `<workspace_id>` with the authenticated workspace ID.\n",
+        "operationId": "databases.listBranches",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "byId": {
+                  "description": "Find the database by its Unkey id",
+                  "summary": "List by database id",
+                  "value": {
+                    "database": "psdb_1234abcd",
+                    "project": "proj_1234abcd"
+                  }
+                },
+                "byName": {
+                  "description": "Find the database by its name in PlanetScale",
+                  "summary": "List by database name",
+                  "value": {
+                    "database": "payments",
+                    "project": "payments-service"
+                  }
+                },
+                "paginated": {
+                  "description": "Fetch a smaller page and continue from a cursor",
+                  "summary": "Paginate with a smaller page size",
+                  "value": {
+                    "cursor": "2",
+                    "database": "payments",
+                    "limit": 20,
+                    "project": "payments-service"
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/V2DatabasesListBranchesRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "branches": {
+                    "description": "The preview branch is still being created, so it is not ready",
+                    "summary": "A production branch and a preview branch",
+                    "value": {
+                      "data": [
+                        {
+                          "cluster": {
+                            "replicas": {
+                              "enabled": true,
+                              "readOnly": false
+                            },
+                            "size": "PS_10"
+                          },
+                          "id": "b4n8w2yc6rtv",
+                          "name": "main",
+                          "production": true,
+                          "ready": true,
+                          "safeMigrations": true
+                        },
+                        {
+                          "cluster": {
+                            "replicas": {
+                              "enabled": false,
+                              "readOnly": false
+                            },
+                            "size": "PS_DEV"
+                          },
+                          "id": "q1z5m7kd3hpx",
+                          "name": "preview",
+                          "production": false,
+                          "ready": false,
+                          "safeMigrations": false
+                        }
+                      ],
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      },
+                      "pagination": {
+                        "hasMore": false
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/V2DatabasesListBranchesResponseBody"
+                }
+              }
+            },
+            "description": "The branches of the database.\n"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ambiguousName": {
+                    "summary": "More than one database has the name",
+                    "value": {
+                      "error": {
+                        "detail": "More than one database of the project has this name. Use the id of the database.",
+                        "errors": [],
+                        "status": 400,
+                        "title": "Bad Request",
+                        "type": "https://unkey.com/docs/errors/unkey/application/invalid_input"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request - The request is not valid, or two databases of the project have the name"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "planetscaleForbids": {
+                    "summary": "PlanetScale refuses the connected account",
+                    "value": {
+                      "error": {
+                        "detail": "PlanetScale does not allow the connected PlanetScale account to do this. Check the access of the account in PlanetScale.",
+                        "status": 403,
+                        "title": "Forbidden",
+                        "type": "https://unkey.com/docs/errors/planetscale/upstream/forbidden"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden - The caller can read the database but PlanetScale does not allow the connected account to list its branches"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "databaseNotFound": {
+                    "summary": "Database not found",
+                    "value": {
+                      "error": {
+                        "detail": "The requested database does not exist.",
+                        "status": 404,
+                        "title": "Not Found",
+                        "type": "https://unkey.com/docs/errors/unkey/data/database_not_found"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found - The database is not connected to the project, the caller cannot read it, the workspace has no PlanetScale account, or PlanetScale does not find the database"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "reconnectRequired": {
+                    "summary": "PlanetScale must be connected again",
+                    "value": {
+                      "error": {
+                        "detail": "PlanetScale refused the connection of this workspace. Connect PlanetScale again in the workspace settings.",
+                        "status": 412,
+                        "title": "Precondition Failed",
+                        "type": "https://unkey.com/docs/errors/planetscale/client/reconnect_required"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PreconditionFailedErrorResponse"
+                }
+              }
+            },
+            "description": "Precondition Failed - PlanetScale refused the connection of the workspace"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "planetscaleRateLimited": {
+                    "summary": "PlanetScale rate limited the request",
+                    "value": {
+                      "error": {
+                        "detail": "PlanetScale rate limited the request. Try again in a minute.",
+                        "status": 429,
+                        "title": "Too Many Requests",
+                        "type": "https://unkey.com/docs/errors/planetscale/upstream/rate_limited"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests - Unkey or PlanetScale rate limited the request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "planetscaleUnavailable": {
+                    "summary": "PlanetScale is unavailable",
+                    "value": {
+                      "error": {
+                        "detail": "PlanetScale answered with a server error. Try again in a few seconds.",
+                        "status": 503,
+                        "title": "Service Unavailable",
+                        "type": "https://unkey.com/docs/errors/planetscale/upstream/server_error"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable - PlanetScale did not answer or answered with an error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List database branches",
+        "tags": [
+          "databases"
+        ],
+        "x-speakeasy-name-override": "listBranches",
+        "x-unkey-idempotency": "idempotent",
+        "x-unkey-mcp": {
+          "readOnly": true,
+          "toolsets": [
+            "v2",
+            "compute"
+          ]
+        }
+      }
+    },
+    "/v2/databases.listOrganizationDatabases": {
+      "post": {
+        "description": "List the databases of a PlanetScale organization that the connected PlanetScale account can see.\n\nUse it to find the database to pass to `databases.connectDatabase`. Get the organization from `databases.listOrganizations`.\n\nThe databases come from PlanetScale at the time of the request. Nothing is cached. Results are paginated; when `hasMore` is true, pass the returned `cursor` to fetch the next page.\n\n**Important**: the workspace must have a PlanetScale account connected. Without one you get a `404`. If PlanetScale refuses the connection, you get a `412` and must connect PlanetScale again.\n\nThe workspace must have the `databases`, `connections` and `app_v2` flags. Without them you get a `403`.\n\n**Required Permissions**\n\nYour root key must have one of the following permissions:\n- `unkey:v1:<workspace_id>:planetscale/accounts/*#read` (any PlanetScale account of the workspace)\n- `unkey:v1:<workspace_id>:planetscale/accounts/<account_id>#read` (the connected account)\n\nReplace `<workspace_id>` with the authenticated workspace ID. A key that cannot read the account gets a `404`, as if no account were connected.\n",
+        "operationId": "databases.listOrganizationDatabases",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "firstPage": {
+                  "description": "The first page of the databases",
+                  "summary": "List the databases of an organization",
+                  "value": {
+                    "organization": "acme"
+                  }
+                },
+                "paginated": {
+                  "description": "Fetch a smaller page and continue from a cursor",
+                  "summary": "Paginate with a smaller page size",
+                  "value": {
+                    "cursor": "2",
+                    "limit": 20,
+                    "organization": "acme"
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/V2DatabasesListOrganizationDatabasesRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "databases": {
+                    "description": "The organization has one database",
+                    "summary": "One database",
+                    "value": {
+                      "data": [
+                        {
+                          "createdAt": 1762102800000,
+                          "defaultBranch": "main",
+                          "engine": "postgresql",
+                          "id": "x7k2p9qhd1mz",
+                          "name": "payments",
+                          "region": {
+                            "displayName": "AWS us-east-1",
+                            "slug": "us-east"
+                          },
+                          "status": "ready"
+                        }
+                      ],
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      },
+                      "pagination": {
+                        "hasMore": false
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/V2DatabasesListOrganizationDatabasesResponseBody"
+                }
+              }
+            },
+            "description": "One page of the databases of the organization.\n"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden - The user did not share the organization with Unkey in PlanetScale, or the workspace does not have the `databases`, `connections` and `app_v2` flags"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "notConnected": {
+                    "summary": "PlanetScale is not connected",
+                    "value": {
+                      "error": {
+                        "detail": "No PlanetScale account is connected to this workspace. Connect PlanetScale in the workspace settings.",
+                        "status": 404,
+                        "title": "Not Found",
+                        "type": "https://unkey.com/docs/errors/planetscale/client/not_connected"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found - No PlanetScale account is connected to the workspace, the key cannot read it, or the account cannot see the organization"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "reconnectRequired": {
+                    "summary": "PlanetScale must be connected again",
+                    "value": {
+                      "error": {
+                        "detail": "PlanetScale refused the connection of this workspace. Connect PlanetScale again in the workspace settings.",
+                        "status": 412,
+                        "title": "Precondition Failed",
+                        "type": "https://unkey.com/docs/errors/planetscale/client/reconnect_required"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PreconditionFailedErrorResponse"
+                }
+              }
+            },
+            "description": "Precondition Failed - PlanetScale refused the connection of the workspace, or the workspace has more than one PlanetScale account"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "planetscaleRateLimited": {
+                    "summary": "PlanetScale rate limited the request",
+                    "value": {
+                      "error": {
+                        "detail": "PlanetScale rate limited the request. Try again in a minute.",
+                        "status": 429,
+                        "title": "Too Many Requests",
+                        "type": "https://unkey.com/docs/errors/planetscale/upstream/rate_limited"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests - Unkey or PlanetScale rate limited the request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "planetscaleUnavailable": {
+                    "summary": "PlanetScale is unavailable",
+                    "value": {
+                      "error": {
+                        "detail": "PlanetScale answered with a server error. Try again in a few seconds.",
+                        "status": 503,
+                        "title": "Service Unavailable",
+                        "type": "https://unkey.com/docs/errors/planetscale/upstream/server_error"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable - PlanetScale did not answer or answered with an error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the databases of a PlanetScale organization",
+        "tags": [
+          "databases"
+        ],
+        "x-speakeasy-name-override": "listOrganizationDatabases",
+        "x-unkey-idempotency": "idempotent",
+        "x-unkey-mcp": {
+          "readOnly": true,
+          "toolsets": [
+            "v2",
+            "compute"
+          ]
+        }
+      }
+    },
+    "/v2/databases.listOrganizations": {
+      "post": {
+        "description": "List the PlanetScale organizations that the connected PlanetScale account can see. The list has every organization the PlanetScale user belongs to, also the ones they did not share with Unkey. `databases.listOrganizationDatabases` answers `403` for an organization that is not shared.\n\nUse it to get the `organization` name for `databases.connectDatabase` and `databases.createDatabase` when no database is connected yet. Then every database in `databases.listDatabases` has it.\n\nThe organizations come from PlanetScale at the time of the request. Nothing is cached. Results are paginated; when `hasMore` is true, pass the returned `cursor` to fetch the next page.\n\n**Important**: the workspace must have a PlanetScale account connected. Without one you get a `404`. If PlanetScale refuses the connection, you get a `412` and must connect PlanetScale again.\n\nThe workspace must have the `databases`, `connections` and `app_v2` flags. Without them you get a `403`.\n\n**Required Permissions**\n\nYour root key must have one of the following permissions:\n- `unkey:v1:<workspace_id>:planetscale/accounts/*#read` (any PlanetScale account of the workspace)\n- `unkey:v1:<workspace_id>:planetscale/accounts/<account_id>#read` (the connected account)\n\nReplace `<workspace_id>` with the authenticated workspace ID. A key that cannot read the account gets a `404`, as if no account were connected.\n",
+        "operationId": "databases.listOrganizations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "firstPage": {
+                  "description": "The first page of the organizations",
+                  "summary": "List the organizations",
+                  "value": {}
+                },
+                "paginated": {
+                  "description": "Fetch a smaller page and continue from a cursor",
+                  "summary": "Paginate with a smaller page size",
+                  "value": {
+                    "cursor": "2",
+                    "limit": 20
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/V2DatabasesListOrganizationsRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "organizations": {
+                    "description": "The PlanetScale account can see one organization",
+                    "summary": "One organization",
+                    "value": {
+                      "data": [
+                        {
+                          "id": "k8m3x1zp7qwe",
+                          "name": "acme"
+                        }
+                      ],
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      },
+                      "pagination": {
+                        "hasMore": false
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/V2DatabasesListOrganizationsResponseBody"
+                }
+              }
+            },
+            "description": "One page of the organizations that the PlanetScale account can see.\n"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden - The workspace does not have the `databases`, `connections` and `app_v2` flags"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "notConnected": {
+                    "summary": "PlanetScale is not connected",
+                    "value": {
+                      "error": {
+                        "detail": "No PlanetScale account is connected to this workspace. Connect PlanetScale in the workspace settings.",
+                        "status": 404,
+                        "title": "Not Found",
+                        "type": "https://unkey.com/docs/errors/planetscale/client/not_connected"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found - No PlanetScale account is connected to the workspace, or the key cannot read it"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "reconnectRequired": {
+                    "summary": "PlanetScale must be connected again",
+                    "value": {
+                      "error": {
+                        "detail": "PlanetScale refused the connection of this workspace. Connect PlanetScale again in the workspace settings.",
+                        "status": 412,
+                        "title": "Precondition Failed",
+                        "type": "https://unkey.com/docs/errors/planetscale/client/reconnect_required"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PreconditionFailedErrorResponse"
+                }
+              }
+            },
+            "description": "Precondition Failed - PlanetScale refused the connection of the workspace, or the workspace has more than one PlanetScale account"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "planetscaleRateLimited": {
+                    "summary": "PlanetScale rate limited the request",
+                    "value": {
+                      "error": {
+                        "detail": "PlanetScale rate limited the request. Try again in a minute.",
+                        "status": 429,
+                        "title": "Too Many Requests",
+                        "type": "https://unkey.com/docs/errors/planetscale/upstream/rate_limited"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests - Unkey or PlanetScale rate limited the request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "planetscaleUnavailable": {
+                    "summary": "PlanetScale is unavailable",
+                    "value": {
+                      "error": {
+                        "detail": "PlanetScale answered with a server error. Try again in a few seconds.",
+                        "status": 503,
+                        "title": "Service Unavailable",
+                        "type": "https://unkey.com/docs/errors/planetscale/upstream/server_error"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable - PlanetScale did not answer or answered with an error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List PlanetScale organizations",
+        "tags": [
+          "databases"
+        ],
+        "x-speakeasy-name-override": "listOrganizations",
+        "x-unkey-idempotency": "idempotent",
+        "x-unkey-mcp": {
+          "readOnly": true,
+          "toolsets": [
+            "v2",
+            "compute"
+          ]
+        }
+      }
+    },
     "/v2/deploy.createDeployment": {
       "post": {
         "deprecated": true,
@@ -14435,8 +15548,9 @@
         "x-speakeasy-name-override": "authorizeDeployment",
         "x-unkey-idempotency": "conditionally-idempotent",
         "x-unkey-mcp": {
-          "destructive": false,
+          "destructive": true,
           "idempotent": true,
+          "openWorld": true,
           "readOnly": false,
           "toolsets": [
             "v2"
@@ -16314,6 +17428,7 @@
         "x-unkey-mcp": {
           "destructive": false,
           "idempotent": false,
+          "openWorld": true,
           "readOnly": false,
           "toolsets": [
             "v2",
@@ -17602,6 +18717,7 @@
         "x-unkey-mcp": {
           "destructive": false,
           "idempotent": true,
+          "openWorld": true,
           "readOnly": false,
           "toolsets": [
             "v2",
@@ -23722,6 +24838,7 @@
         "x-unkey-mcp": {
           "destructive": false,
           "idempotent": false,
+          "openWorld": true,
           "readOnly": false,
           "toolsets": [
             "v2"
@@ -25615,6 +26732,7 @@
         "x-unkey-mcp": {
           "destructive": false,
           "idempotent": true,
+          "openWorld": true,
           "readOnly": false,
           "toolsets": [
             "v2"
@@ -29872,6 +30990,7 @@
         "x-unkey-mcp": {
           "destructive": false,
           "idempotent": false,
+          "openWorld": true,
           "readOnly": false,
           "toolsets": [
             "v2",
@@ -30335,6 +31454,10 @@
     {
       "description": "GitHub App installation operations",
       "name": "github"
+    },
+    {
+      "description": "Database operations",
+      "name": "databases"
     },
     {
       "description": "Workspace limits and usage operations",
