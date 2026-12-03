@@ -8,9 +8,9 @@
 > Error codes have the form err:{system}:{category}:{specific} and each has a page at /errors/{system}/{category}/{specific}.
 > The word environment means production or preview in Compute. Rate limiting has four meanings on this site; the glossary lists them.
 
-- [Platform (302 pages)](https://www.unkey.com/docs/_llms/platform.txt): Workspace, billing, root keys, CLI, and error codes shared by both products
+- [Platform (301 pages)](https://www.unkey.com/docs/_llms/platform.txt): Workspace, billing, root keys, CLI, and error codes shared by both products
 - [Compute (138 pages)](https://www.unkey.com/docs/_llms/compute.txt): Build, deploy, and run your app behind a gateway
-- [API Management (182 pages)](https://www.unkey.com/docs/_llms/api-management.txt): API keys, rate limiting, identities, permissions, and analytics
+- [API Management (181 pages)](https://www.unkey.com/docs/_llms/api-management.txt): API keys, rate limiting, identities, permissions, and analytics
 
 ## OpenAPI Specs
 
@@ -20,11 +20,11 @@
 
 ## Indexes
 
-- [Platform (302 pages)](https://www.unkey.com/docs/_llms/platform.txt): Workspace, billing, root keys, CLI, and error codes shared by both products
+- [Platform (301 pages)](https://www.unkey.com/docs/_llms/platform.txt): Workspace, billing, root keys, CLI, and error codes shared by both products
 - [Platform / Guides (179 pages)](https://www.unkey.com/docs/_llms/platform/guides.txt): Get started, Workspace, Audit logs, Billing, Root keys, API, CLI, AI coding, Security, Errors.
-- [Platform / API reference (123 pages)](https://www.unkey.com/docs/_llms/platform/api-reference.txt): Platform, Compute, API Management.
+- [Platform / API reference (122 pages)](https://www.unkey.com/docs/_llms/platform/api-reference.txt): Platform, Compute, API Management.
 - [Compute (138 pages)](https://www.unkey.com/docs/_llms/compute.txt): Build, deploy, and run your app behind a gateway
-- [API Management (182 pages)](https://www.unkey.com/docs/_llms/api-management.txt): API keys, rate limiting, identities, permissions, and analytics
+- [API Management (181 pages)](https://www.unkey.com/docs/_llms/api-management.txt): API keys, rate limiting, identities, permissions, and analytics
 
 
 This documentation is built and hosted on [Mintlify](https://mintlify.com), a developer documentation platform.
