@@ -2489,6 +2489,11 @@
             "$ref": "#/components/schemas/EnvironmentUpstreamProtocol",
             "description": "Protocol used to reach the upstream container.\nOmit to leave unchanged.\n"
           },
+          "ingressMode": {
+            "$ref": "#/components/schemas/EnvironmentIngressMode",
+            "x-unkey-cli-hidden": true,
+            "description": "Who can reach the app's deployments. Applies to the next deployment.\n`private` fails with 412 while the environment has custom domains.\nOmit to leave unchanged.\n"
+          },
           "openapiSpecPath": {
             "type": [
               "string",
@@ -6375,6 +6380,51 @@
         },
         "additionalProperties": false
       },
+      "V3KeysRerollKeyRequestBody": {
+        "type": "object",
+        "required": [
+          "keyId",
+          "expiration"
+        ],
+        "properties": {
+          "keyId": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255,
+            "pattern": "^[a-zA-Z0-9_]+$",
+            "description": "The ID of the key to reroll.",
+            "example": "key_2cGKbMxRyIzhCxo1Idjz8q"
+          },
+          "expiration": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 4102444800000,
+            "description": "Milliseconds until the original key expires.\n`0` expires it immediately. `null` keeps its current expiration.\n",
+            "example": 86400000
+          }
+        },
+        "additionalProperties": false
+      },
+      "V3KeysRerollKeyResponseBody": {
+        "type": "object",
+        "required": [
+          "meta",
+          "data"
+        ],
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "data": {
+            "$ref": "#/components/schemas/V3KeysRerollKeyResponseData"
+          }
+        },
+        "additionalProperties": false
+      },
       "V3RatelimitLimitRequestBody": {
         "additionalProperties": false,
         "properties": {
@@ -8730,6 +8780,9 @@
           "upstreamProtocol": {
             "$ref": "#/components/schemas/EnvironmentUpstreamProtocol"
           },
+          "ingressMode": {
+            "$ref": "#/components/schemas/EnvironmentIngressMode"
+          },
           "healthcheck": {
             "$ref": "#/components/schemas/EnvironmentHealthcheck",
             "description": "HTTP health probe configuration. Omitted when no healthcheck is configured.\n"
@@ -8880,6 +8933,20 @@
         ],
         "description": "Protocol used to reach the container.\n",
         "example": "http1"
+      },
+      "EnvironmentIngressMode": {
+        "type": "string",
+        "enum": [
+          "public",
+          "private"
+        ],
+        "x-speakeasy-unknown-values": "allow",
+        "x-enum-varnames": [
+          "EnvironmentIngressModePublic",
+          "EnvironmentIngressModePrivate"
+        ],
+        "description": "Who can reach the app's deployments. `public` gives each deployment generated domains and allows custom domains. `private` gives no public domains. A change applies to the next deployment.\n",
+        "example": "public"
       },
       "EnvironmentHealthcheck": {
         "type": "object",
@@ -9331,6 +9398,9 @@
           },
           "upstreamProtocol": {
             "$ref": "#/components/schemas/EnvironmentUpstreamProtocol"
+          },
+          "ingressMode": {
+            "$ref": "#/components/schemas/EnvironmentIngressMode"
           },
           "openapiSpecPath": {
             "type": "string",
@@ -13141,6 +13211,27 @@
         },
         "additionalProperties": false
       },
+      "V3KeysRerollKeyResponseData": {
+        "type": "object",
+        "properties": {
+          "keyId": {
+            "type": "string",
+            "description": "The new key's ID. The original key keeps its own ID.",
+            "example": "key_2cGKbMxRyIzhCxo1Idjz8q"
+          },
+          "key": {
+            "type": "string",
+            "x-unkey-redact": true,
+            "description": "The new plaintext key. Give it to your user over a secure channel, and do not log it.\nThis response is the only place you can get it, unless the keyspace enables recovery.\n",
+            "example": "prod_YE7v2brAunkeyv1cku15QLLCCLCmFt3FZnvJsaTXmpbcLJkoySS1GTSGh"
+          }
+        },
+        "required": [
+          "keyId",
+          "key"
+        ],
+        "additionalProperties": false
+      },
       "V3RatelimitLimitResponseData": {
         "type": "object",
         "properties": {
@@ -16261,6 +16352,19 @@
           "connections"
         ],
         "x-speakeasy-name-override": "listConnections",
+        "x-speakeasy-pagination": {
+          "inputs": [
+            {
+              "in": "requestBody",
+              "name": "cursor",
+              "type": "cursor"
+            }
+          ],
+          "outputs": {
+            "nextCursor": "$.pagination.cursor"
+          },
+          "type": "cursor"
+        },
         "x-unkey-idempotency": "idempotent",
         "x-unkey-mcp": {
           "readOnly": true,
@@ -16945,6 +17049,19 @@
           "databases"
         ],
         "x-speakeasy-name-override": "createBranch",
+        "x-speakeasy-retries": {
+          "backoff": {
+            "exponent": 1.5,
+            "initialInterval": 50,
+            "maxElapsedTime": -1,
+            "maxInterval": 1000
+          },
+          "retryConnectionErrors": false,
+          "statusCodes": [
+            429
+          ],
+          "strategy": "backoff"
+        },
         "x-unkey-idempotency": "not-idempotent",
         "x-unkey-mcp": {
           "destructive": false,
@@ -17737,6 +17854,19 @@
           "databases"
         ],
         "x-speakeasy-name-override": "listBranches",
+        "x-speakeasy-pagination": {
+          "inputs": [
+            {
+              "in": "requestBody",
+              "name": "cursor",
+              "type": "cursor"
+            }
+          ],
+          "outputs": {
+            "nextCursor": "$.pagination.cursor"
+          },
+          "type": "cursor"
+        },
         "x-unkey-idempotency": "idempotent",
         "x-unkey-mcp": {
           "readOnly": true,
@@ -17977,6 +18107,19 @@
           "databases"
         ],
         "x-speakeasy-name-override": "listDatabases",
+        "x-speakeasy-pagination": {
+          "inputs": [
+            {
+              "in": "requestBody",
+              "name": "cursor",
+              "type": "cursor"
+            }
+          ],
+          "outputs": {
+            "nextCursor": "$.pagination.cursor"
+          },
+          "type": "cursor"
+        },
         "x-unkey-idempotency": "idempotent",
         "x-unkey-mcp": {
           "readOnly": true,
@@ -20187,6 +20330,32 @@
               }
             },
             "description": "Conflict - The domain is already attached to an environment in this workspace."
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "privateIngress": {
+                    "summary": "Private ingress",
+                    "value": {
+                      "error": {
+                        "detail": "This environment is private. Make it public before you add a custom domain.",
+                        "status": 412,
+                        "title": "Precondition Failed",
+                        "type": "https://unkey.com/docs/errors/unkey/application/precondition_failed"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PreconditionFailedErrorResponse"
+                }
+              }
+            },
+            "description": "Precondition Failed - The environment is private, so it cannot serve a custom domain"
           },
           "429": {
             "content": {
@@ -22556,6 +22725,32 @@
             },
             "description": "Not Found - The requested environment does not exist in your workspace or the caller cannot read it"
           },
+          "412": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "privateIngress": {
+                    "summary": "Private ingress",
+                    "value": {
+                      "error": {
+                        "detail": "Remove the custom domains of this environment before you make it private.",
+                        "status": 412,
+                        "title": "Precondition Failed",
+                        "type": "https://unkey.com/docs/errors/unkey/application/precondition_failed"
+                      },
+                      "meta": {
+                        "requestId": "req_1234abcd"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PreconditionFailedErrorResponse"
+                }
+              }
+            },
+            "description": "Precondition Failed - `ingressMode` is `private` while the environment has custom domains"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -24246,7 +24441,7 @@
     },
     "/v2/integrations/planetscale.listClusterSizes": {
       "post": {
-        "description": "List the cluster sizes and prices for an engine in an AWS region. Pass `size` as `cluster.size` to `databases.createDatabase` or `databases.createBranch`.\n\n`monthlyPrice` is PlanetScale's monthly list price in USD by cluster type, not a quote. A missing key means no published price. Development sizes have no `monthlyPrice` here, but a development branch can still cost money.\n\nNeeds a connected PlanetScale account.\n\n**Required Permissions**\n\nOne of:\n- `unkey:v1:<workspace_id>:planetscale/accounts/*#read`\n- `unkey:v1:<workspace_id>:planetscale/accounts/<account_id>#read`\n\nWithout one you get a `404`.\n",
+        "description": "List the cluster sizes and prices for an engine in an AWS region. Pass `size` as `cluster.size` to `databases.createDatabase` or `databases.createBranch`. A size with `development` set to `true` is for `databases.createBranch` only.\n\n`monthlyPrice` is PlanetScale's monthly list price in USD by cluster type, not a quote. A missing key means no published price for that cluster type. Development sizes have no `monthlyPrice` here, but a development branch can still cost money.\n\nNeeds a connected PlanetScale account.\n\n**Required Permissions**\n\nOne of:\n- `unkey:v1:<workspace_id>:planetscale/accounts/*#read`\n- `unkey:v1:<workspace_id>:planetscale/accounts/<account_id>#read`\n\nWithout one you get a `404`.\n",
         "operationId": "integrations.planetscale.listClusterSizes",
         "requestBody": {
           "content": {
@@ -24699,6 +24894,19 @@
         ],
         "x-speakeasy-group": "integrations.planetscale",
         "x-speakeasy-name-override": "listOrganizationDatabases",
+        "x-speakeasy-pagination": {
+          "inputs": [
+            {
+              "in": "requestBody",
+              "name": "cursor",
+              "type": "cursor"
+            }
+          ],
+          "outputs": {
+            "nextCursor": "$.pagination.cursor"
+          },
+          "type": "cursor"
+        },
         "x-unkey-idempotency": "idempotent",
         "x-unkey-mcp": {
           "openWorld": true,
@@ -24926,6 +25134,19 @@
         ],
         "x-speakeasy-group": "integrations.planetscale",
         "x-speakeasy-name-override": "listOrganizations",
+        "x-speakeasy-pagination": {
+          "inputs": [
+            {
+              "in": "requestBody",
+              "name": "cursor",
+              "type": "cursor"
+            }
+          ],
+          "outputs": {
+            "nextCursor": "$.pagination.cursor"
+          },
+          "type": "cursor"
+        },
         "x-unkey-idempotency": "idempotent",
         "x-unkey-mcp": {
           "openWorld": true,
@@ -25455,12 +25676,7 @@
         ],
         "x-speakeasy-name-override": "createKey",
         "x-unkey-mcp": {
-          "destructive": false,
-          "idempotent": false,
-          "readOnly": false,
-          "toolsets": [
-            "v2"
-          ]
+          "exclude": "Its result is a new key's secret, which MCP tool results must not carry."
         }
       }
     },
@@ -25974,8 +26190,9 @@
     },
     "/v2/keys.rerollKey": {
       "post": {
-        "description": "Generate a new API key while preserving the configuration from an existing key.\n\nThis operation creates a fresh key with a new token while maintaining all settings from the original key:\n- Permissions and roles\n- Custom metadata\n- Rate limit configurations\n- Identity associations\n- Remaining credits\n- Recovery settings\n\n**Key Generation:**\n- The system attempts to extract the prefix from the original key\n- If prefix extraction fails, the default API prefix is used\n- Key length follows the API's default byte configuration (or 16 bytes if not specified)\n\n**Original Key Handling:**\n- The original key will be revoked after the duration specified in `expiration`\n- Set `expiration` to 0 to revoke immediately\n- This allows for graceful key rotation with an overlap period\n\nCommon use cases include:\n- Rotating keys for security compliance\n- Issuing replacement keys for compromised credentials\n- Creating backup keys with identical permissions\n\n**Important:** Analytics and usage metrics are tracked at both the key level AND identity level. If the original key has an identity, the new key will inherit it, allowing you to track usage across both individual keys and the overall identity.\n\n**Required Permissions**\n\nYour credential must grant `write` on the original key:\n`unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/keys/<key_id>#write`.\nA matching wildcard grant also satisfies this requirement. The same permission applies to recoverable keys.\n",
-        "operationId": "keys.rerollKey",
+        "deprecated": true,
+        "description": "Deprecated: use `/v3/keys.rerollKey`, which generates keys in the current key format.\n\nGenerate a new API key while preserving the configuration from an existing key.\n\nThis operation creates a fresh key with a new token while maintaining all settings from the original key:\n- Permissions and roles\n- Custom metadata\n- Rate limit configurations\n- Identity associations\n- Remaining credits\n- Recovery settings\n\n**Key Generation:**\n- The system attempts to extract the prefix from the original key\n- If prefix extraction fails, the default API prefix is used\n- Key length follows the API's default byte configuration (or 16 bytes if not specified)\n\n**Original Key Handling:**\n- The original key will be revoked after the duration specified in `expiration`\n- Set `expiration` to 0 to revoke immediately\n- This allows for graceful key rotation with an overlap period\n\nCommon use cases include:\n- Rotating keys for security compliance\n- Issuing replacement keys for compromised credentials\n- Creating backup keys with identical permissions\n\n**Important:** Analytics and usage metrics are tracked at both the key level AND identity level. If the original key has an identity, the new key will inherit it, allowing you to track usage across both individual keys and the overall identity.\n\n**Required Permissions**\n\nYour credential must grant `write` on the original key:\n`unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/keys/<key_id>#write`.\nA matching wildcard grant also satisfies this requirement. The same permission applies to recoverable keys.\n",
+        "operationId": "keys.rerollKeyV2",
         "requestBody": {
           "content": {
             "application/json": {
@@ -26062,14 +26279,10 @@
         "tags": [
           "keys"
         ],
+        "x-speakeasy-ignore": true,
         "x-speakeasy-name-override": "rerollKey",
         "x-unkey-mcp": {
-          "destructive": true,
-          "idempotent": false,
-          "readOnly": false,
-          "toolsets": [
-            "v2"
-          ]
+          "exclude": "Deprecated. Use /v3/keys.rerollKey."
         }
       }
     },
@@ -26593,12 +26806,7 @@
         ],
         "x-speakeasy-name-override": "verifyKey",
         "x-unkey-mcp": {
-          "destructive": false,
-          "idempotent": false,
-          "readOnly": false,
-          "toolsets": [
-            "v2"
-          ]
+          "exclude": "Takes a full key string, a secret that MCP clients must not ask the model for."
         }
       }
     },
@@ -26694,10 +26902,7 @@
         ],
         "x-speakeasy-name-override": "whoami",
         "x-unkey-mcp": {
-          "readOnly": true,
-          "toolsets": [
-            "v2"
-          ]
+          "exclude": "Takes a full key string, a secret that MCP clients must not ask the model for."
         }
       }
     },
@@ -29188,12 +29393,7 @@
         ],
         "x-speakeasy-name-override": "createSession",
         "x-unkey-mcp": {
-          "destructive": false,
-          "idempotent": false,
-          "readOnly": false,
-          "toolsets": [
-            "v2"
-          ]
+          "exclude": "Returns only a portal URL that is itself a credential, which MCP tool results must not carry."
         }
       }
     },
@@ -34995,6 +35195,117 @@
             "v2",
             "compute"
           ]
+        }
+      }
+    },
+    "/v3/keys.rerollKey": {
+      "post": {
+        "description": "Create a new key that copies an existing key's name, metadata, identity, credits, rate limits, roles, permissions, expiration, and enabled state.\n\nThe keyspace sets how the new key is generated and stored:\n- The new key uses the original key's prefix. If the original key has none, it uses the keyspace's default prefix, if any.\n- The random part of every key has a fixed length and about 256 bits of entropy.\n- Unkey always stores a hash of the key. If the keyspace enables recovery, Unkey also stores an encrypted value that allows recovering the key later.\n\n**Required Permissions**\n\nYour credential needs `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/keys/<key_id>#write`.\n\nWithout write permission, this endpoint returns 404 so the caller cannot tell whether the key exists. If your credential can read the key, it returns 403 and names the missing permission.\n",
+        "operationId": "keys.rerollKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V3KeysRerollKeyRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V3KeysRerollKeyResponseBody"
+                }
+              }
+            },
+            "description": "Key rerolled successfully."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreconditionFailedErrorResponse"
+                }
+              }
+            },
+            "description": "Precondition failed"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reroll API key",
+        "tags": [
+          "keys"
+        ],
+        "x-speakeasy-name-override": "rerollKey",
+        "x-unkey-mcp": {
+          "exclude": "Its result is a new key's secret, which MCP tool results must not carry."
         }
       }
     },
