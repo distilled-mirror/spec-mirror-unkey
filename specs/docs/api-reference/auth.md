@@ -12,7 +12,7 @@
 
 > Send your root key as a bearer token and read the errors a bad key returns.
 
-Every call to `https://api.unkey.com` needs a root key as a bearer token, except the health check and OpenAPI routes listed on [HTTP API basics](https://www.unkey.com/docs/platform/api/overview.md#make-a-request). The customer portal's end-user endpoints take a portal session instead.
+Every call to `https://api.unkey.com` needs a root key as a bearer token, except the health check and OpenAPI routes listed on [HTTP API basics](https://www.unkey.com/docs/platform/api/overview.md#make-a-request). The developer portal's end-user endpoints take a portal session instead.
 
 ## Send a root key
 

@@ -970,7 +970,8 @@
             "$ref": "#/components/schemas/ResourceIdentifier"
           },
           "resourceId": {
-            "$ref": "#/components/schemas/ResourceIdentifier"
+            "$ref": "#/components/schemas/ResourceIdentifier",
+            "description": "The resource to connect to. A PlanetScale database by its ID or name, or a target app by its ID or slug."
           },
           "resourceType": {
             "$ref": "#/components/schemas/ConnectionResourceType"
@@ -1039,8 +1040,7 @@
       "V2ConnectionsListConnectionsRequestBody": {
         "type": "object",
         "required": [
-          "project",
-          "resourceType"
+          "project"
         ],
         "properties": {
           "project": {
@@ -1048,10 +1048,11 @@
           },
           "resourceId": {
             "$ref": "#/components/schemas/ResourceIdentifier",
-            "description": "Restrict results to the connections of a single resource, identified by its ID or name. Leave it out to list the connections of every resource of the type.\n"
+            "description": "Restrict results to the connections of a single resource, identified by its ID or name. Leave it out to list the connections of every resource of the type.\nRequires `resourceType` to also be set.\n"
           },
           "resourceType": {
-            "$ref": "#/components/schemas/ConnectionResourceType"
+            "$ref": "#/components/schemas/ConnectionResourceType",
+            "description": "Restrict results to connections to resources of one type. Leave it out to list the connections of every type that the key can read.\n"
           },
           "app": {
             "$ref": "#/components/schemas/ResourceIdentifier",
@@ -6467,7 +6468,7 @@
               "NEVER"
             ],
             "default": "IF_ALLOWED",
-            "description": "Configure when this check persists its cost.\n- `IF_ALLOWED`: counts the cost only if it fits.\n- `ALWAYS`: counts the cost even if it does not fit, such as for usage that already happened.\n- `NEVER`: counts nothing and only reports whether the cost fits. This is the same behavior as setting a cost of 0.\n",
+            "description": "Configure when this check persists its cost.\n- `IF_ALLOWED`: counts the cost only if it fits.\n- `ALWAYS`: counts the cost even if it does not fit, such as for usage that already happened.\n- `NEVER`: counts nothing and only reports whether the cost fits.\n",
             "example": "IF_ALLOWED"
           },
           "limit": {
@@ -7495,23 +7496,40 @@
       "ConnectionResourceType": {
         "type": "string",
         "enum": [
-          "planetscale_database"
+          "planetscale_database",
+          "app"
         ],
         "x-enum-varnames": [
-          "ConnectionResourceTypePlanetscaleDatabase"
+          "ConnectionResourceTypePlanetscaleDatabase",
+          "ConnectionResourceTypeApp"
         ],
-        "description": "The type of the resource that an environment connects to.",
+        "description": "The type of the resource that an environment connects to. `app` is another app in the same project, reached over private networking.",
         "example": "planetscale_database"
       },
       "ConnectionConfig": {
         "type": "object",
-        "description": "The config of a connection. It has one member, named after the type of the resource.",
+        "description": "The config of a connection. It has exactly one member, named after the type of the resource.",
         "properties": {
           "planetscaleDatabase": {
             "$ref": "#/components/schemas/PlanetscaleDatabaseConnectionConfig"
+          },
+          "app": {
+            "$ref": "#/components/schemas/AppConnectionConfig"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "planetscaleDatabase"
+            ]
+          },
+          {
+            "required": [
+              "app"
+            ]
+          }
+        ]
       },
       "PlanetscaleDatabaseConnectionConfig": {
         "type": "object",
@@ -7531,6 +7549,23 @@
           },
           "envVars": {
             "$ref": "#/components/schemas/PlanetscaleConnectionEnvVars"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AppConnectionConfig": {
+        "type": "object",
+        "description": "How an environment connects to another app of the project over private networking.",
+        "required": [
+          "envVars",
+          "target"
+        ],
+        "properties": {
+          "envVars": {
+            "$ref": "#/components/schemas/AppConnectionEnvVars"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ConnectionTarget"
           }
         },
         "additionalProperties": false
@@ -7568,6 +7603,50 @@
           }
         },
         "additionalProperties": false
+      },
+      "AppConnectionEnvVars": {
+        "type": "object",
+        "description": "The name of the environment variable that each deployment of the environment gets. Its value is the private hostname of the target app, unique to each deployment.\n",
+        "required": [
+          "host"
+        ],
+        "properties": {
+          "host": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+            "description": "The variable with the hostname. `UNKEY`, `self`, and names that start with `UNKEY_` or `KUBERNETES_` are reserved. No variable or other connection of the environment can use the same name.",
+            "example": "PAYMENTS_HOST"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectionTarget": {
+        "type": "object",
+        "description": "Which deployment of the target app the connection reaches.",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/ConnectionTargetType"
+          },
+          "environmentId": {
+            "type": "string",
+            "description": "The environment of the target app that the connection reaches. Present only when `type` is `environment`.",
+            "example": "env_1234abcd"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectionTargetType": {
+        "type": "string",
+        "enum": [
+          "automatic",
+          "environment"
+        ],
+        "description": "Automatic environment selection or an explicit target environment."
       },
       "V2ConnectionsCreateConnectionResponseData": {
         "type": "object",
@@ -15741,7 +15820,7 @@
     },
     "/v2/connections.createConnection": {
       "post": {
-        "description": "Connect an environment to a resource, and set what the connection gives the deployments of the environment. `config` has one member, named after the type of the resource. `app` and `environment` take an id or a slug.\n\nAn environment has one connection to each resource. If the connection exists, you get a `409`. Change its config with `connections.updateConnection`.\n\nDeployments that run do not change. Start a new deployment to give the environment the connection.\n\n**`planetscale_database`**\n\nThe connection gives each deployment database URLs in environment variables. `config.planetscaleDatabase.branch` takes the branch id or its name, such as `main`. The connection stores the id, so a renamed branch keeps it. `envVars` names the variable of each URL:\n- `url` is the read-write URL, and is required.\n- `unpooledUrl` is the read-write URL that skips PgBouncer. Only Postgres databases have it.\n- `replicaUrl` turns the read-only replica URL on.\n\nUnkey sets names that start with `UNKEY`, and app connections set names that end with `_HOST`, so a variable cannot use either.\n\n- The branch can still provision. Each deployment needs a ready branch to get its credentials, also a deployment that a Git push starts. A deployment that starts before `databases.listBranches` shows the branch `ready` can fail, and it does not restart when the branch becomes ready. Redeploy once the branch is `ready`.\n- A read-only replica URL needs a branch with replicas. Without them you get a `412`.\n- A variable name that the environment already has gets a `400` that names it.\n\nThe workspace must have the `databases`, `connections` and `app_v2` flags. Without them you get a `403`.\n\n**Required Permissions**\n\nYour root key must be able to read the resource. For a `planetscale_database`, that is one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*#read` (to read the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*#read` (to read the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>#read` (to read one database)\n\nIt must also be able to write the credentials of the database, because Unkey creates a credential for each deployment of the connected environment. The caller never gets the credential. That is one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*/credentials/*#write` (for the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*/credentials/*#write` (for the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>/credentials/*#write` (for one database)\n\nAnd it must be able to write the connections of the environment, with one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/apps/*/environments/*/connections/*#write` (to connect any environment)\n- `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/*#write` (to connect one environment)\n\nReplace `<workspace_id>` with the authenticated workspace ID.\n",
+        "description": "Connect an environment to a resource, and set what the connection gives the deployments of the environment. `config` has one member, named after the type of the resource. `app` and `environment` take an id or a slug.\n\nAn environment has one connection to each resource. If the connection exists, you get a `409`. Change its config with `connections.updateConnection`.\n\nDeployments that run do not change. Start a new deployment to give the environment the connection.\n\n**`app`**\n\nThe connection reaches another app of the project over private networking. `config.app.envVars.host` is the full name of the variable that gets the target's private hostname, such as `PAYMENTS_HOST`. Unkey adds nothing to it. `config.app.target` selects which deployment of the target app the connection reaches: `{\"type\": \"automatic\"}`, or `{\"type\": \"environment\", \"environmentId\": ...}`. A variable name that the environment or another of its connections already has gets a `400` that names it.\n\n**`planetscale_database`**\n\nThe connection gives each deployment database URLs in environment variables. `config.planetscaleDatabase.branch` takes the branch id or its name, such as `main`. The connection stores the id, so a renamed branch keeps it. `envVars` names the variable of each URL:\n- `url` is the read-write URL, and is required.\n- `unpooledUrl` is the read-write URL that skips PgBouncer. Only Postgres databases have it.\n- `replicaUrl` turns the read-only replica URL on.\n\n`UNKEY` and names that start with `UNKEY_` or `KUBERNETES_` are reserved for every connection.\n\n- The branch can still provision. Each deployment needs a ready branch to get its credentials, also a deployment that a Git push starts. A deployment that starts before `databases.listBranches` shows the branch `ready` can fail, and it does not restart when the branch becomes ready. Redeploy once the branch is `ready`.\n- A read-only replica URL needs a branch with replicas. Without them you get a `412`.\n- A variable name that the environment already has gets a `400` that names it.\n\nThe workspace must have the `databases`, `connections` and `app_v2` flags. Without them you get a `403`. Connections to apps do not need them. They need the `private_network_enable` flag instead, or you get a `403`.\n\n**Required Permissions**\n\nYour root key must be able to read the resource. For an `app`, that is read on the target app, such as `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>#read`, plus read on the target environment when `target.type` is `environment`.\n\nFor a `planetscale_database`, that is one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*#read` (to read the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*#read` (to read the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>#read` (to read one database)\n\nFor a `planetscale_database`, it must also be able to write the credentials of the database, because Unkey creates a credential for each deployment of the connected environment. The caller never gets the credential. That is one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*/credentials/*#write` (for the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*/credentials/*#write` (for the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>/credentials/*#write` (for one database)\n\nAnd it must be able to write the connections of the environment, with one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/apps/*/environments/*/connections/*#write` (to connect any environment)\n- `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/*#write` (to connect one environment)\n\nReplace `<workspace_id>` with the authenticated workspace ID.\n",
         "operationId": "connections.createConnection",
         "requestBody": {
           "content": {
@@ -15865,7 +15944,7 @@
                 }
               }
             },
-            "description": "Forbidden - Insufficient permissions (requires `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>/credentials/*#write` and `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/*#write`), the workspace does not have the `databases`, `connections` and `app_v2` flags, or the provider of the resource refuses access, such as PlanetScale for a database the connected account cannot read"
+            "description": "Forbidden - Insufficient permissions (requires `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>/credentials/*#write` and `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/*#write`), the workspace does not have the `databases`, `connections` and `app_v2` flags for a database or the `private_network_enable` flag for an app, or the provider of the resource refuses access, such as PlanetScale for a database the connected account cannot read"
           },
           "404": {
             "content": {
@@ -16173,12 +16252,20 @@
     },
     "/v2/connections.listConnections": {
       "post": {
-        "description": "List the connections of a project to resources of one type. Every connection has the same fields for each resource type. `config` holds the settings of the connection, in one member named after the type of the resource.\n\nConnections of deleted environments are left out. `resourceId`, `app` and `environment` are optional filters. Set `resourceId` to list the connections of one resource, and `app`, or `app` and `environment`, to list the connections of one app or one environment. Results are ordered by connection id. Use `cursor` to page through them.\n\nThe workspace must have the `databases`, `connections` and `app_v2` flags. Without them you get a `403`.\n\n**Required Permissions**\n\nYour root key must have one of the following permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*#read` (to read the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*#read` (to read the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>#read` (to read one database)\n\nThe list holds only the connections the key can read:\n- `unkey:v1:<workspace_id>:projects/*/apps/*/environments/*/connections/*#read` (to read every connection)\n- `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/*#read` (to read the connections of one environment)\n\nReplace `<workspace_id>` with the authenticated workspace ID.\n",
+        "description": "List the connections of a project. Set `resourceType` to list the connections to resources of one type, or leave it out to list every type. Every connection has the same fields for each resource type. `config` holds the settings of the connection, in one member named after the type of the resource.\n\nConnections of deleted environments are left out. `resourceId`, `app` and `environment` are optional filters. Set `resourceId` to list the connections of one resource, and `app`, or `app` and `environment`, to list the connections of one app or one environment. Results are ordered by connection id. Use `cursor` to page through them.\n\n**Required Permissions**\n\nFor `planetscale_database`, your root key must have one of the following permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*#read` (to read the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*#read` (to read the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>#read` (to read one database)\n\nWithout `resourceType`, your root key must be able to read databases or apps of the project, and the list holds only the types it can read.\n\nFor `app`, your root key must be able to read apps of the project, such as `unkey:v1:<workspace_id>:projects/<project_id>/apps/*#read`. The list holds only connections to target apps the key can read. An `app` connection's `resourceId` is the target app, and its `config.app` has the connection name and target rule.\n\nThe list holds only the connections the key can read:\n- `unkey:v1:<workspace_id>:projects/*/apps/*/environments/*/connections/*#read` (to read every connection)\n- `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/*#read` (to read the connections of one environment)\n\nReplace `<workspace_id>` with the authenticated workspace ID.\n",
         "operationId": "connections.listConnections",
         "requestBody": {
           "content": {
             "application/json": {
               "examples": {
+                "byApp": {
+                  "description": "List the database and app connections of every environment of one app",
+                  "summary": "List every connection of one app",
+                  "value": {
+                    "app": "payments-api",
+                    "project": "payments-service"
+                  }
+                },
                 "byDatabase": {
                   "description": "List the environments that are connected to a PlanetScale database",
                   "summary": "List the connections of a database",
@@ -16279,7 +16366,7 @@
                 }
               }
             },
-            "description": "Forbidden - Insufficient permissions, or the workspace does not have the `databases`, `connections` and `app_v2` flags"
+            "description": "Forbidden - Insufficient permissions"
           },
           "404": {
             "content": {
@@ -16377,7 +16464,7 @@
     },
     "/v2/connections.updateConnection": {
       "post": {
-        "description": "Replace the config of a connection. `config` has one member, named after the type of the resource of the connection.\n\nThe request replaces the whole config, so send every part you want to keep. `connections.listConnections` gives the config the connection has now. If the connection is gone, you get a `404`, and the request creates nothing.\n\nDeployments that run do not change. Start a new deployment to give the environment the new config.\n\n**`planetscale_database`**\n\n`config.planetscaleDatabase.branch` takes the branch id or its name, such as `main`. A connection stays on its branch. Another branch gets a `412`. Delete the connection and create it again to move the environment to another branch. `envVars` names the variable of each URL:\n- `url` is the read-write URL, and is required.\n- `unpooledUrl` is the read-write URL that skips PgBouncer. Only Postgres databases have it.\n- `replicaUrl` turns the read-only replica URL on. Send the config without it to turn it off.\n\nUnkey sets names that start with `UNKEY`, and app connections set names that end with `_HOST`, so a variable cannot use either.\n\n- A read-only replica URL needs a branch with replicas. Without them you get a `412`.\n- If PlanetScale deleted the branch, the request can still turn the read-only replica URL off. Send `branch` as the id the connection has. Any other change gets a `404`.\n- A variable name that the environment already has gets a `400` that names it.\n\nThe workspace must have the `databases`, `connections` and `app_v2` flags. Without them you get a `403`.\n\n**Required Permissions**\n\nYour root key must be able to read the resource. For a `planetscale_database`, that is one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*#read` (to read the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*#read` (to read the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>#read` (to read one database)\n\nIt must also be able to write the credentials of the database, because Unkey creates a credential for each deployment of the connected environment. The caller never gets the credential. That is one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*/credentials/*#write` (for the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*/credentials/*#write` (for the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>/credentials/*#write` (for one database)\n\nAnd it must be able to write the connection, with one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/apps/*/environments/*/connections/*#write` (to change any connection)\n- `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/*#write` (to change the connections of one environment)\n- `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/<connection_id>#write` (to change one connection)\n\nReplace `<workspace_id>` with the authenticated workspace ID.\n",
+        "description": "Replace the config of a connection. `config` has one member, named after the type of the resource of the connection.\n\nThe request replaces the whole config, so send every part you want to keep. `connections.listConnections` gives the config the connection has now. If the connection is gone, you get a `404`, and the request creates nothing.\n\nDeployments that run do not change. Start a new deployment to give the environment the new config.\n\n**`app`**\n\n`config.app` replaces the variable name and the target rule of a connection to another app. `envVars.host` is required, so send the current name to keep it. The target app cannot change. A variable name that the environment or another of its connections already has gets a `400` that names it.\n\n**`planetscale_database`**\n\n`config.planetscaleDatabase.branch` takes the branch id or its name, such as `main`. A connection stays on its branch. Another branch gets a `412`. Delete the connection and create it again to move the environment to another branch. `envVars` names the variable of each URL:\n- `url` is the read-write URL, and is required.\n- `unpooledUrl` is the read-write URL that skips PgBouncer. Only Postgres databases have it.\n- `replicaUrl` turns the read-only replica URL on. Send the config without it to turn it off.\n\n`UNKEY` and names that start with `UNKEY_` or `KUBERNETES_` are reserved for every connection.\n\n- A read-only replica URL needs a branch with replicas. Without them you get a `412`.\n- If PlanetScale deleted the branch, the request can still turn the read-only replica URL off. Send `branch` as the id the connection has. Any other change gets a `404`.\n- A variable name that the environment already has gets a `400` that names it.\n\nThe workspace must have the `databases`, `connections` and `app_v2` flags. Without them you get a `403`. Connections to apps do not need them. They need the `private_network_enable` flag instead, or you get a `403`.\n\n**Required Permissions**\n\nYour root key must be able to read the resource. For an `app`, that is read on the target app, such as `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>#read`, plus read on the target environment when `target.type` is `environment`.\n\nFor a `planetscale_database`, that is one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*#read` (to read the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*#read` (to read the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>#read` (to read one database)\n\nFor a `planetscale_database`, it must also be able to write the credentials of the database, because Unkey creates a credential for each deployment of the connected environment. The caller never gets the credential. That is one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/databases/*/credentials/*#write` (for the databases of any project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/*/credentials/*#write` (for the databases of one project)\n- `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>/credentials/*#write` (for one database)\n\nAnd it must be able to write the connection, with one of these permissions:\n- `unkey:v1:<workspace_id>:projects/*/apps/*/environments/*/connections/*#write` (to change any connection)\n- `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/*#write` (to change the connections of one environment)\n- `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/<connection_id>#write` (to change one connection)\n\nReplace `<workspace_id>` with the authenticated workspace ID.\n",
         "operationId": "connections.updateConnection",
         "requestBody": {
           "content": {
@@ -16444,7 +16531,7 @@
                 }
               }
             },
-            "description": "Forbidden - Insufficient permissions (requires `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>/credentials/*#write` and `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/<connection_id>#write`), the workspace does not have the `databases`, `connections` and `app_v2` flags, or the provider of the resource refuses access, such as PlanetScale for a database the connected account cannot read"
+            "description": "Forbidden - Insufficient permissions (requires `unkey:v1:<workspace_id>:projects/<project_id>/databases/<database_id>/credentials/*#write` and `unkey:v1:<workspace_id>:projects/<project_id>/apps/<app_id>/environments/<environment_id>/connections/<connection_id>#write`), the workspace does not have the `databases`, `connections` and `app_v2` flags for a database or the `private_network_enable` flag for an app, or the provider of the resource refuses access, such as PlanetScale for a database the connected account cannot read"
           },
           "404": {
             "content": {
