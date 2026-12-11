@@ -4824,11 +4824,12 @@
                 "keys:read",
                 "keys:reroll",
                 "keys:create",
+                "keys:delete",
                 "analytics:read"
               ]
             },
             "minItems": 1,
-            "description": "The capabilities granted to the end user in the Portal, from a fixed\nvocabulary. All capabilities are scoped to this end user: key capabilities\n(`keys:*`) apply only to keys the end user owns within the keyspace\nconfigured on the portal. An end user can never see another identity's\nkeys.\n\nRerolling, key creation, and usage analytics are all reached from the\nkeys page, so `keys:reroll`, `keys:create`, and `analytics:read` each\nrequire `keys:read` in the same session; requesting any of them without it\nis rejected.\n\n`keys:create` lets the end user create keys for themselves, bounded by the\n`keyCreation` policy, which it requires. It is not available on a portal\nmapped to an app. Created keys never carry credits, so do not grant it if\nyou bill on credits. Created keys are ordinary keys in your keyspace: they\nkeep working after the session ends, until they expire or you revoke them.\n\nEach scope requires the equivalent permission on your own root key. See\nRequired Permissions on this operation.\n",
+            "description": "The capabilities granted to the end user in the Portal, from a fixed\nvocabulary. All capabilities are scoped to this end user: key capabilities\n(`keys:*`) apply only to keys the end user owns within the keyspace\nconfigured on the portal. An end user can never see another identity's\nkeys.\n\nRerolling, key creation, key deletion, and usage analytics are all reached\nfrom the keys page, so `keys:reroll`, `keys:create`, `keys:delete`, and\n`analytics:read` each require `keys:read` in the same session; requesting\nany of them without it is rejected.\n\n`keys:create` lets the end user create keys for themselves, bounded by the\n`keyCreation` policy, which it requires. It is not available on a portal\nmapped to an app. Created keys never carry credits, so do not grant it if\nyou bill on credits. Created keys are ordinary keys in your keyspace: they\nkeep working after the session ends, until they expire or you revoke them.\n\n`keys:delete` lets the end user delete their own keys. The key stops\nverifying and can't be restored, but its record is kept for audit logs and\nanalytics. It is not available on a portal mapped to an app.\n\nEach scope requires the equivalent permission on your own root key. See\nRequired Permissions on this operation.\n",
             "example": [
               "keys:read",
               "keys:reroll"
@@ -4897,6 +4898,23 @@
           },
           "data": {
             "$ref": "#/components/schemas/EmptyResponse"
+          }
+        },
+        "additionalProperties": false
+      },
+      "V2PortalDeleteKeyRequestBody": {
+        "type": "object",
+        "required": [
+          "keyId"
+        ],
+        "properties": {
+          "keyId": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255,
+            "pattern": "^[a-zA-Z0-9_]+$",
+            "description": "The database identifier of the key to delete, as returned by `portal.listKeys`.\nThe key must belong to the portal session's end user.\n",
+            "example": "key_2cGKbMxRyIzhCxo1Idjz8q"
           }
         },
         "additionalProperties": false
@@ -29357,7 +29375,7 @@
     },
     "/v2/portal.createSession": {
       "post": {
-        "description": "Create a portal session for an end user and get the URL to redirect them to.\n\nThe URL carries a single-use exchange code valid for 15 minutes, which the portal\nredeems exactly once for a 24-hour access token via `portal.exchangeCode`.\n\n**Required Permissions**\n\nAuthorization runs in two stages, and both must pass.\n\nFirst, your root key must have\n`unkey:v1:<workspace_id>:projects/<project_id>/portals/<portal_id>/sessions/*#write`.\nWrite permission on the portal itself does not grant permission to mint sessions.\n\nSecond, a session can never carry a capability your root key does not itself\nhold. Each requested scope additionally requires the equivalent permission on\nevery keyspace the portal resolves to:\n- `keys:read` requires `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/keys/*#read`\n  and `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>#read`.\n- `keys:reroll` requires `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/keys/*#write`,\n  including when the keyspace stores encrypted keys.\n- `keys:create` requires `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/keys/*#write`,\n  the same permission creating a key with `keys.createKey` requires.\n- `analytics:read` requires `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/logs#read`.\n\nBroader URN grants that cover these resources and actions are also accepted.\nA grant on one concrete key cannot satisfy the `keys/*` requirement.\nRequesting a scope you do not hold\nreturns 403 for the whole request rather than minting a reduced session, so a\nmissing grant is visible instead of surfacing later as a broken portal.\n\nMissing the portal permission itself returns **404** when your root key\ncannot read the portal or its sessions, so a caller who cannot see a portal\nis not told whether it exists. A root key that can read the portal but lacks\nthe permission gets **403**.\n\nYour root key must also be associated with a workspace that has an enabled portal.\n",
+        "description": "Create a portal session for an end user and get the URL to redirect them to.\n\nThe URL carries a single-use exchange code valid for 15 minutes, which the portal\nredeems exactly once for a 24-hour access token via `portal.exchangeCode`.\n\n**Required Permissions**\n\nAuthorization runs in two stages, and both must pass.\n\nFirst, your root key must have\n`unkey:v1:<workspace_id>:projects/<project_id>/portals/<portal_id>/sessions/*#write`.\nWrite permission on the portal itself does not grant permission to mint sessions.\n\nSecond, a session can never carry a capability your root key does not itself\nhold. Each requested scope additionally requires the equivalent permission on\nevery keyspace the portal resolves to:\n- `keys:read` requires `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/keys/*#read`\n  and `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>#read`.\n- `keys:reroll` requires `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/keys/*#write`,\n  including when the keyspace stores encrypted keys.\n- `keys:create` requires `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/keys/*#write`,\n  the same permission creating a key with `keys.createKey` requires.\n- `keys:delete` requires `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/keys/*#delete`,\n  the same permission deleting a key with `keys.deleteKey` requires.\n- `analytics:read` requires `unkey:v1:<workspace_id>:projects/<project_id>/keyspaces/<keyspace_id>/logs#read`.\n\nBroader URN grants that cover these resources and actions are also accepted.\nA grant on one concrete key cannot satisfy the `keys/*` requirement.\nRequesting a scope you do not hold\nreturns 403 for the whole request rather than minting a reduced session, so a\nmissing grant is visible instead of surfacing later as a broken portal.\n\nMissing the portal permission itself returns **404** when your root key\ncannot read the portal or its sessions, so a caller who cannot see a portal\nis not told whether it exists. A root key that can read the portal but lacks\nthe permission gets **403**.\n\nYour root key must also be associated with a workspace that has an enabled portal.\n",
         "operationId": "portal.createSession",
         "requestBody": {
           "content": {
@@ -29598,6 +29616,108 @@
           "toolsets": [
             "v2"
           ]
+        }
+      }
+    },
+    "/v2/portal.deleteKey": {
+      "post": {
+        "description": "Delete an API key owned by the authenticated portal session's end user.\nThe key stops verifying immediately.\n\nThis is the portal-scoped variant of `keys.deleteKey`. It authenticates only\nwith a portal session cookie, always soft deletes, and may only delete keys\nowned by the session's external identity; any other key returns 404.\n",
+        "operationId": "portal.deleteKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/V2PortalDeleteKeyRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/V2KeysDeleteKeyResponseBody"
+                }
+              }
+            },
+            "description": "Key deleted successfully."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "portalSession": []
+          }
+        ],
+        "summary": "Delete portal key",
+        "tags": [
+          "portal"
+        ],
+        "x-excluded": true,
+        "x-speakeasy-name-override": "deleteKey",
+        "x-unkey-mcp": {
+          "exclude": "Authenticated by the portal session cookie, which an MCP client cannot hold."
         }
       }
     },
