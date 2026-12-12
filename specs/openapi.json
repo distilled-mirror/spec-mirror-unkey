@@ -32258,7 +32258,7 @@
     },
     "/v2/ratelimit.deleteNamespace": {
       "post": {
-        "description": "Delete a rate limit namespace and all of its overrides, identified by the namespace ID or name.\n\n**Important**: A deleted name cannot be reused. `ratelimit.limit` and `ratelimit.multiLimit` return 410 for it instead of creating a new namespace, so a deleted namespace does not turn into unlimited traffic. Other API nodes can take up to a minute to see the deletion.\n\n**Required Permissions**\n\nYour root key must have one of the following permissions:\n- `unkey:v1:<workspace_id>:projects/*/ratelimits/namespaces/*#delete` (to delete any namespace)\n- `unkey:v1:<workspace_id>:projects/<project_id>/ratelimits/namespaces/<namespace_id>#delete` (to delete a specific namespace)\n",
+        "description": "Delete a rate limit namespace and all of its overrides, identified by the namespace ID or name.\n\n**Important**: `ratelimit.limit` and `ratelimit.multiLimit` return 410 for it instead of creating a new namespace, so a deleted namespace does not turn into unlimited traffic. Other API nodes can take up to a minute to see the deletion.\n\n**Required Permissions**\n\nYour root key must have one of the following permissions:\n- `unkey:v1:<workspace_id>:projects/*/ratelimits/namespaces/*#delete` (to delete any namespace)\n- `unkey:v1:<workspace_id>:projects/<project_id>/ratelimits/namespaces/<namespace_id>#delete` (to delete a specific namespace)\n",
         "operationId": "ratelimit.deleteNamespace",
         "requestBody": {
           "content": {
