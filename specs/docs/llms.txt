@@ -1,6 +1,6 @@
 # Unkey Docs
 
-> Unkey documentation for two products: Compute, which builds, deploys, and runs your app behind a gateway, and API Management, which issues API keys, enforces rate limits, and reports usage. Platform pages cover the workspace, billing, root keys, the CLI, and error codes shared by both.
+> Unkey is the developer platform for everything you ship. Documentation for two products: Compute, which builds, deploys, and runs your app behind a gateway, and API Management, which issues API keys, enforces rate limits, and reports usage. Platform pages cover the workspace, billing, root keys, the CLI, and error codes shared by both.
 
 > ## Agent Instructions
 > Unkey is two separate products. Compute builds, deploys, and runs apps behind a gateway. API Management issues API keys, enforces rate limits, manages identities and permissions, and reports usage. Say which product a page belongs to; a reader can use either without the other.
